@@ -1,0 +1,121 @@
+###############################################################################
+# VulnCastle - Intentionally Vulnerable Lab Environment
+# For educational / authorized security training purposes ONLY.
+# DO NOT expose to the internet.
+###############################################################################
+
+services:
+  # ==========================================================================
+  # DMZ Network (172.20.1.0/24) - Attacker-accessible
+  # ==========================================================================
+
+  web-01:
+    build:
+      context: ./lab/web-01
+      dockerfile: Dockerfile
+    container_name: vc-web-01
+    hostname: web-01
+    networks:
+      dmz:
+        ipv4_address: 172.20.1.10
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+  mail-01:
+    build:
+      context: ./lab/mail-01
+      dockerfile: Dockerfile
+    container_name: vc-mail-01
+    hostname: mail-01
+    networks:
+      dmz:
+        ipv4_address: 172.20.1.11
+    ports:
+      - "8025:8025"
+    restart: unless-stopped
+
+  # Dual-homed: pivot point between DMZ and Internal
+  vpn-gw-01:
+    build:
+      context: ./lab/vpn-gw-01
+      dockerfile: Dockerfile
+    container_name: vc-vpn-gw-01
+    hostname: vpn-gw-01
+    networks:
+      dmz:
+        ipv4_address: 172.20.1.12
+      internal:
+        ipv4_address: 10.10.0.12
+    ports:
+      - "2222:22"
+    cap_add:
+      - NET_ADMIN
+    restart: unless-stopped
+
+  # ==========================================================================
+  # Internal Network (10.10.0.0/24) - Requires pivoting
+  # ==========================================================================
+
+  app-01:
+    build:
+      context: ./lab/app-01
+      dockerfile: Dockerfile
+    container_name: vc-app-01
+    hostname: app-01
+    networks:
+      internal:
+        ipv4_address: 10.10.0.13
+    restart: unless-stopped
+
+  db-01:
+    build:
+      context: ./lab/db-01
+      dockerfile: Dockerfile
+    container_name: vc-db-01
+    hostname: db-01
+    networks:
+      internal:
+        ipv4_address: 10.10.0.14
+    restart: unless-stopped
+
+  file-01:
+    build:
+      context: ./lab/file-01
+      dockerfile: Dockerfile
+    container_name: vc-file-01
+    hostname: file-01
+    networks:
+      internal:
+        ipv4_address: 10.10.0.15
+    restart: unless-stopped
+
+  admin-01:
+    build:
+      context: ./lab/admin-01
+      dockerfile: Dockerfile
+    container_name: vc-admin-01
+    hostname: admin-01
+    networks:
+      internal:
+        ipv4_address: 10.10.0.16
+    restart: unless-stopped
+
+# ==========================================================================
+# Networks
+# ==========================================================================
+networks:
+  dmz:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.1.0/24
+          gateway: 172.20.1.1
+
+  internal:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.10.0.0/24
+          gateway: 10.10.0.1
